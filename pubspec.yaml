@@ -42,6 +42,11 @@ dependencies:
   http: ^1.5.0
   url_launcher: ^6.3.0
 
+  # Трейлерийг апп дотор тоглуулах
+  youtube_player_iframe: ^6.0.0
+  # Профайлын зураг (камер, галерей)
+  image_picker: ^1.2.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -52,6 +57,9 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  # Апп-ын дүрс, нээгдэх дэлгэц үүсгэгч (dart run ... гэж нэг удаа ажиллуулна)
+  flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.8
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -94,3 +102,28 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# ---------- Апп-ын дүрс ----------
+# Ажиллуулах: dart run flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  image_path: assets/icon/icon.png
+  adaptive_icon_background: "#10101C"
+  adaptive_icon_foreground: assets/icon/icon_foreground.png
+  web:
+    generate: true
+    image_path: assets/icon/icon.png
+    background_color: "#10101C"
+    theme_color: "#C0A8FF"
+
+# ---------- Нээгдэх дэлгэц ----------
+# Ажиллуулах: dart run flutter_native_splash:create
+flutter_native_splash:
+  color: "#10101C"
+  image: assets/icon/splash.png
+  android_12:
+    color: "#10101C"
+    image: assets/icon/splash_android12.png
+  web: true

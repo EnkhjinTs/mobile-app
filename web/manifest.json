@@ -1,11 +1,11 @@
 {
-    "name": "kinogo",
-    "short_name": "kinogo",
+    "name": "KinoGo",
+    "short_name": "KinoGo",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#10101C",
+    "theme_color": "#C0A8FF",
+    "description": "KinoGo - кино, олон ангит үзэх апп",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
