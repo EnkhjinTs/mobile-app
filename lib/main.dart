@@ -11,12 +11,17 @@ import 'models/movie.dart';
 import 'models/rental.dart';
 import 'screens/browse_tab.dart';
 import 'screens/home_tab.dart';
+import 'screens/login_page.dart';
 import 'screens/movie_page.dart';
 import 'screens/plan_tab.dart';
 import 'screens/profile_tab.dart';
 import 'screens/search_tab.dart';
+import 'screens/splash_screen.dart';
+import 'services/profile_photo.dart';
 import 'services/rental_service.dart';
+import 'services/review_api.dart';
 import 'services/settings_service.dart';
+import 'widgets/kino_logo.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -41,8 +46,56 @@ class KinoGoApp extends StatelessWidget {
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),
         themeMode: mode,
-        home: const KinoGoHome(),
+        home: const AppGate(),
       ),
+    );
+  }
+}
+
+/// Нээгдэх дэлгэц 2 секунд → нэвтэрсэн бол нүүр, үгүй бол нэвтрэх хуудас.
+/// Хуудас солигдохдоо зөөлөн бүдгэрнэ. Гарах үед нэвтрэх хуудас руу буцна.
+class AppGate extends StatefulWidget {
+  const AppGate({super.key});
+
+  @override
+  State<AppGate> createState() => _AppGateState();
+}
+
+class _AppGateState extends State<AppGate> {
+  static const _splashTime = Duration(seconds: 2);
+
+  final _auth = FirebaseAuth.instance.authStateChanges();
+  bool _splashDone = false;
+
+  @override
+  void initState() {
+    super.initState();
+    ReviewApi.wakeUp();
+    Future.delayed(_splashTime, () {
+      if (mounted) setState(() => _splashDone = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<User?>(
+      stream: _auth,
+      builder: (context, snapshot) {
+        final Widget page;
+        if (!_splashDone || snapshot.connectionState == ConnectionState.waiting) {
+          page = const SplashScreen(key: ValueKey('splash'));
+        } else if (snapshot.data == null) {
+          page = const LoginPage(key: ValueKey('login'));
+        } else {
+          page = const KinoGoHome(key: ValueKey('home'));
+        }
+        return AnimatedSwitcher(
+          duration: const Duration(milliseconds: 700),
+          switchInCurve: Curves.easeOut,
+          switchOutCurve: Curves.easeIn,
+          child: page,
+        );
+      },
     );
   }
 }
@@ -96,9 +149,13 @@ class _KinoGoHomeState extends State<KinoGoHome> {
       _planUntil = null;
       _rentals = [];
     });
-    if (user == null) return;
+    if (user == null) {
+      ProfilePhoto.clear();
+      return;
+    }
 
     SettingsService.loadTheme(user.uid);
+    ProfilePhoto.load(user.uid);
 
     final service = RentalService(user.uid);
     _planSub = service.watchPlan().listen(
@@ -432,10 +489,15 @@ class _TopBar extends StatelessWidget implements PreferredSizeWidget {
           InkWell(
             customBorder: const CircleBorder(),
             onTap: onProfile,
-            child: CircleAvatar(
+            child: ValueListenableBuilder(
+              valueListenable: ProfilePhoto.photo,
+              builder: (context, photo, _) => CircleAvatar(
               radius: 20,
               backgroundColor: selected == 4 ? context.primary : context.card,
-              child: email.isEmpty
+              backgroundImage: photo == null ? null : MemoryImage(photo),
+              child: photo != null
+                  ? null
+                  : email.isEmpty
                   ? Icon(
                       Icons.person,
                       color: selected == 4 ? context.onPrimary : context.primary,
@@ -447,6 +509,7 @@ class _TopBar extends StatelessWidget implements PreferredSizeWidget {
                         color: selected == 4 ? context.onPrimary : context.primary,
                       ),
                     ),
+              ),
             ),
           ),
         SizedBox(width: wide ? 48 : 8),
@@ -460,14 +523,13 @@ class _Logo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text.rich(
-      TextSpan(
-        children: [
-          const TextSpan(text: 'Kino'),
-          TextSpan(text: 'Go', style: TextStyle(color: context.primary)),
-        ],
-      ),
-      style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.5),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const KinoLogoMark(size: 34, glow: false),
+        const SizedBox(width: 8),
+        KinoWordmark(fontSize: 27, color: context.text, goColor: context.primary),
+      ],
     );
   }
 }

@@ -101,6 +101,21 @@ class _ReviewsSectionState extends State<ReviewsSection> {
     }
   }
 
+  Future<void> _edit(Review review) async {
+    final result = await showDialog<(int, String)>(
+      context: context,
+      builder: (_) => _EditReviewDialog(review: review),
+    );
+    if (result == null) return;
+    try {
+      await _api.updateReview(review.id, rating: result.$1, comment: result.$2);
+      if (mounted) notify(context, 'Сэтгэгдэл шинэчлэгдлээ.');
+      await _load();
+    } catch (e) {
+      if (mounted) notify(context, '$e');
+    }
+  }
+
   Future<void> _delete(Review review) async {
     try {
       await _api.deleteReview(review.id);
@@ -175,10 +190,20 @@ class _ReviewsSectionState extends State<ReviewsSection> {
                 ].join('\n'),
               ),
               trailing: review.authorName == me
-                  ? IconButton(
-                      tooltip: 'Устгах',
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: () => _delete(review),
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'Засах',
+                          icon: const Icon(Icons.edit_outlined),
+                          onPressed: () => _edit(review),
+                        ),
+                        IconButton(
+                          tooltip: 'Устгах',
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: () => _delete(review),
+                        ),
+                      ],
                     )
                   : null,
             ),
@@ -225,6 +250,73 @@ class _ReviewsSectionState extends State<ReviewsSection> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Өөрийн сэтгэгдлийг засах цонх. (үнэлгээ, текст) буцаана.
+class _EditReviewDialog extends StatefulWidget {
+  const _EditReviewDialog({required this.review});
+
+  final Review review;
+
+  @override
+  State<_EditReviewDialog> createState() => _EditReviewDialogState();
+}
+
+class _EditReviewDialogState extends State<_EditReviewDialog> {
+  late int _rating = widget.review.rating;
+  late final _comment = TextEditingController(text: widget.review.comment ?? '');
+
+  @override
+  void dispose() {
+    _comment.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Сэтгэгдэл засах'),
+      content: SizedBox(
+        width: 380,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 1; i <= 5; i++)
+                  IconButton(
+                    onPressed: () => setState(() => _rating = i),
+                    icon: Icon(
+                      i <= _rating ? Icons.star_rounded : Icons.star_border_rounded,
+                      color: Colors.amber,
+                      size: 32,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _comment,
+              maxLines: 4,
+              minLines: 2,
+              decoration: const InputDecoration(hintText: 'Сэтгэгдэл'),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Болих'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, (_rating, _comment.text)),
+          child: const Text('Хадгалах'),
+        ),
+      ],
     );
   }
 }

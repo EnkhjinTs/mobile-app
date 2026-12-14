@@ -3,7 +3,9 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const DATA_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'data');
+// Тестэд тусдаа хавтас ашиглахын тулд KINOGO_DATA_DIR-ээр сольж болно.
+const DATA_DIR =
+  process.env.KINOGO_DATA_DIR ?? join(dirname(fileURLToPath(import.meta.url)), '..', 'data');
 const DB_FILE = join(DATA_DIR, 'db.json');
 
 const SEED_GENRES = [

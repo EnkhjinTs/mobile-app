@@ -1,6 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../common.dart';
 import '../models/movie.dart';
@@ -10,6 +9,7 @@ import '../widgets/episodes_section.dart';
 import '../widgets/movie_poster.dart';
 import '../widgets/reviews_section.dart';
 import '../widgets/save_button.dart';
+import 'trailer_page.dart';
 
 class MoviePage extends StatefulWidget {
   const MoviePage({super.key, required this.movie, required this.onPurchase});
@@ -52,12 +52,12 @@ class _MoviePageState extends State<MoviePage> {
     }
   }
 
-  Future<void> _openTrailer(String key) async {
-    final ok = await launchUrl(
-      Uri.parse('https://www.youtube.com/watch?v=$key'),
-      mode: LaunchMode.externalApplication,
+  void _openTrailer(String key) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TrailerPage(videoKey: key, title: widget.movie.title),
+      ),
     );
-    if (!ok && mounted) notify(context, 'Трейлер нээж чадсангүй.');
   }
 
   @override

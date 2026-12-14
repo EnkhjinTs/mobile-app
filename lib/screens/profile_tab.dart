@@ -2,12 +2,14 @@ import 'dart:math' as math;
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../common.dart';
 import '../models/movie.dart';
 import '../models/rental.dart';
 import '../services/auth_helpers.dart';
 import '../services/history_service.dart';
+import '../services/profile_photo.dart';
 import '../services/settings_service.dart';
 import '../services/watchlist_service.dart';
 import '../widgets/movie_card.dart';
@@ -81,6 +83,55 @@ class _ProfileTabState extends State<ProfileTab> {
     }
   }
 
+  /// Аватар дээрх 📷 товч: камер, галерей, устгах.
+  Future<void> _photoMenu(User user) async {
+    final hasPhoto = ProfilePhoto.photo.value != null;
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Камераар зураг авах'),
+              onTap: () => Navigator.pop(ctx, 'camera'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Галерейгаас сонгох'),
+              onTap: () => Navigator.pop(ctx, 'gallery'),
+            ),
+            if (hasPhoto)
+              ListTile(
+                leading: const Icon(Icons.delete_outline),
+                title: const Text('Зургийг устгах'),
+                onTap: () => Navigator.pop(ctx, 'remove'),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+
+    try {
+      if (choice == 'remove') {
+        await ProfilePhoto.remove(user.uid);
+        if (mounted) notify(context, 'Зураг устгагдлаа.');
+        return;
+      }
+      final saved = await ProfilePhoto.pick(
+        user.uid,
+        choice == 'camera' ? ImageSource.camera : ImageSource.gallery,
+      );
+      if (saved && mounted) notify(context, 'Профайлын зураг шинэчлэгдлээ.');
+    } catch (e) {
+      if (mounted) notify(context, 'Зураг хадгалж чадсангүй: $e');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = widget.user;
@@ -98,6 +149,7 @@ class _ProfileTabState extends State<ProfileTab> {
       selected: _section,
       onSelect: (s) => setState(() => _section = s),
       onEdit: () => _editProfile(current),
+      onPhoto: () => _photoMenu(current),
       onSignOut: _signOut,
       onDarkMode: (dark) => SettingsService.setDark(current.uid, dark),
     );
@@ -340,10 +392,12 @@ class _Sidebar extends StatelessWidget {
     required this.selected,
     required this.onSelect,
     required this.onEdit,
+    required this.onPhoto,
     required this.onSignOut,
     required this.onDarkMode,
   });
 
+  final VoidCallback onPhoto;
   final ValueChanged<bool> onDarkMode;
   final String name;
   final String email;
@@ -363,7 +417,7 @@ class _Sidebar extends StatelessWidget {
       ),
       child: Column(
         children: [
-          _Avatar(name: name, onEdit: onEdit),
+          _Avatar(name: name, onEdit: onPhoto),
           const SizedBox(height: 16),
           Text(
             name,
@@ -442,25 +496,31 @@ class _Avatar extends StatelessWidget {
       height: 140,
       child: Stack(
         children: [
-          Container(
-            width: 140,
-            height: 140,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFFD9C9FF), Color(0xFF8B6CF0)],
+          ValueListenableBuilder(
+            valueListenable: ProfilePhoto.photo,
+            builder: (context, photo, _) => Container(
+              width: 140,
+              height: 140,
+              clipBehavior: Clip.antiAlias,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFFD9C9FF), Color(0xFF8B6CF0)],
+                ),
               ),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              name.characters.first.toUpperCase(),
-              style: const TextStyle(
-                fontSize: 60,
-                fontWeight: FontWeight.w800,
-                color: background,
-              ),
+              alignment: Alignment.center,
+              child: photo != null
+                  ? Image.memory(photo, width: 140, height: 140, fit: BoxFit.cover)
+                  : Text(
+                      name.characters.first.toUpperCase(),
+                      style: const TextStyle(
+                        fontSize: 60,
+                        fontWeight: FontWeight.w800,
+                        color: background,
+                      ),
+                    ),
             ),
           ),
           Positioned(
@@ -474,7 +534,7 @@ class _Avatar extends StatelessWidget {
                 onTap: onEdit,
                 child: const Padding(
                   padding: EdgeInsets.all(9),
-                  child: Icon(Icons.edit_outlined, size: 18),
+                  child: Icon(Icons.photo_camera_outlined, size: 18),
                 ),
               ),
             ),
