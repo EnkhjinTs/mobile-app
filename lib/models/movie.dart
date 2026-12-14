@@ -59,6 +59,18 @@ class Movie {
     );
   }
 
+  /// Firestore-д хадгалахдаа TMDB-ийн хэлбэрээр бичнэ, ингэвэл
+  /// буцааж уншихдаа Movie.fromTmdb-г шууд ашиглана.
+  Map<String, dynamic> toTmdbJson() => {
+        'id': tmdbId,
+        'title': title,
+        'genre_ids': genreIds,
+        'release_date': year > 0 ? '$year-01-01' : '',
+        'overview': description,
+        'poster_path': poster,
+        'vote_average': rating,
+      };
+
   String get id => '$tmdbId';
 
   String get genre {

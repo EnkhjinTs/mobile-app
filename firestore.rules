@@ -1,8 +1,8 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Хэрэглэгч зөвхөн өөрийнхөө үзсэн түүхийг уншиж, бичнэ
-    match /users/{uid}/history/{movieId} {
+    // Хэрэглэгч зөвхөн өөрийнхөө өгөгдлийг (үзсэн түүх, түрээс, багц) уншиж, бичнэ
+    match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
   }

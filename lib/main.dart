@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -12,6 +14,7 @@ import 'screens/movie_page.dart';
 import 'screens/plan_tab.dart';
 import 'screens/profile_tab.dart';
 import 'screens/search_tab.dart';
+import 'services/rental_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -46,12 +49,61 @@ class KinoGoHome extends StatefulWidget {
 class _KinoGoHomeState extends State<KinoGoHome> {
   int _tab = 0;
 
-  // Түрээс болон сарын багцын демо эрхийг хэрэглэгчээр нь ялгана.
-  final _plans = <String, DateTime>{};
-  final _rentals = <String, Map<String, Rental>>{};
+  // Нэвтэрсэн хэрэглэгч, түүний демо багц, түрээсийг Firestore-оос сонсоно.
+  User? _user;
+  bool _authReady = false;
+  DateTime? _planUntil;
+  List<Rental> _rentals = [];
+
+  StreamSubscription<User?>? _authSub;
+  StreamSubscription<DateTime?>? _planSub;
+  StreamSubscription<List<Rental>>? _rentalSub;
+
+  @override
+  void initState() {
+    super.initState();
+    _authSub = FirebaseAuth.instance.authStateChanges().listen(_onUser);
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    _planSub?.cancel();
+    _rentalSub?.cancel();
+    super.dispose();
+  }
+
+  void _onUser(User? user) {
+    _planSub?.cancel();
+    _rentalSub?.cancel();
+    setState(() {
+      _user = user;
+      _authReady = true;
+      _planUntil = null;
+      _rentals = [];
+    });
+    if (user == null) return;
+
+    final service = RentalService(user.uid);
+    _planSub = service.watchPlan().listen(
+      (until) => setState(() => _planUntil = until),
+      onError: (_) {},
+    );
+    _rentalSub = service.watchRentals().listen(
+      (rentals) => setState(() => _rentals = rentals),
+      onError: (_) {},
+    );
+  }
 
   bool _active(DateTime? expiry) =>
       expiry != null && expiry.isAfter(DateTime.now());
+
+  DateTime? _rentalUntil(Movie movie) {
+    for (final rental in _rentals) {
+      if (rental.movie.id == movie.id) return rental.until;
+    }
+    return null;
+  }
 
   Future<void> _checkout({Movie? movie}) async {
     final user = FirebaseAuth.instance.currentUser;
@@ -63,9 +115,7 @@ class _KinoGoHomeState extends State<KinoGoHome> {
     }
 
     final monthly = movie == null;
-    final currentExpiry = monthly
-        ? _plans[user.uid]
-        : _rentals[user.uid]?[movie.id]?.until;
+    final currentExpiry = monthly ? _planUntil : _rentalUntil(movie);
 
     if (_active(currentExpiry)) {
       notify(context, 'Демо эрх идэвхтэй байна.');
@@ -101,16 +151,24 @@ class _KinoGoHomeState extends State<KinoGoHome> {
     }
 
     final now = DateTime.now();
-    setState(() {
+    final service = RentalService(user.uid);
+    try {
       if (movie == null) {
-        _plans[user.uid] = now.add(const Duration(days: 30));
+        await service.buyPlan(now.add(const Duration(days: 30)));
       } else {
-        final rentals = _rentals.putIfAbsent(user.uid, () => {});
-        rentals[movie.id] = Rental(movie, now.add(const Duration(hours: 48)));
+        await service.rent(movie, now.add(const Duration(hours: 48)));
       }
-    });
-
-    notify(context, 'Туршилтын захиалга баталгаажлаа.');
+      if (mounted) notify(context, 'Туршилтын захиалга баталгаажлаа.');
+    } on FirebaseException catch (e) {
+      if (mounted) {
+        notify(
+          context,
+          e.code == 'permission-denied'
+              ? 'Хадгалж чадсангүй: Firestore Rules зөвшөөрөхгүй байна.'
+              : 'Хадгалж чадсангүй (${e.code}).',
+        );
+      }
+    }
   }
 
   void _openMovie(Movie movie) {
@@ -126,73 +184,63 @@ class _KinoGoHomeState extends State<KinoGoHome> {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<User?>(
-      stream: FirebaseAuth.instance.authStateChanges(),
-      builder: (context, snapshot) {
-        final user = snapshot.data;
-        final waiting = snapshot.connectionState == ConnectionState.waiting;
-        final planExpiry = user == null ? null : _plans[user.uid];
-        final rentals = user == null
-            ? const <Rental>[]
-            : (_rentals[user.uid]?.values ?? const <Rental>[])
-                .where((r) => _active(r.until))
-                .toList();
+    final user = _user;
+    final planExpiry = _active(_planUntil) ? _planUntil : null;
+    final rentals = _rentals.where((r) => _active(r.until)).toList();
 
-        return Scaffold(
-          appBar: AppBar(
-            title: Text(
-              ['KinoGo', 'Хайлт', 'Сарын багц', 'Профайл'][_tab],
-              style: const TextStyle(fontWeight: FontWeight.w800),
-            ),
-          ),
-          body: SafeArea(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1000),
-                // IndexedStack: таб солиход API-аас дахин татахгүй.
-                child: IndexedStack(
-                  index: _tab,
-                  children: [
-                    HomeTab(onOpenMovie: _openMovie),
-                    SearchTab(onOpenMovie: _openMovie),
-                    PlanTab(
-                      active: _active(planExpiry),
-                      onBuy: () => _checkout(),
-                    ),
-                    waiting
-                        ? const Center(child: CircularProgressIndicator())
-                        : ProfileTab(
-                            user: user,
-                            planExpiry: _active(planExpiry) ? planExpiry : null,
-                            rentals: rentals,
-                            onOpenMovie: _openMovie,
-                          ),
-                  ],
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          ['KinoGo', 'Хайлт', 'Сарын багц', 'Профайл'][_tab],
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1000),
+            // IndexedStack: таб солиход API-аас дахин татахгүй.
+            child: IndexedStack(
+              index: _tab,
+              children: [
+                HomeTab(onOpenMovie: _openMovie),
+                SearchTab(onOpenMovie: _openMovie),
+                PlanTab(
+                  active: _active(planExpiry),
+                  onBuy: () => _checkout(),
                 ),
-              ),
+                !_authReady
+                    ? const Center(child: CircularProgressIndicator())
+                    : ProfileTab(
+                        user: user,
+                        planExpiry: planExpiry,
+                        rentals: rentals,
+                        onOpenMovie: _openMovie,
+                      ),
+              ],
             ),
           ),
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: _tab,
-            onDestinationSelected: (index) => setState(() => _tab = index),
-            destinations: const [
-              NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                label: 'Нүүр',
-              ),
-              NavigationDestination(icon: Icon(Icons.search), label: 'Хайлт'),
-              NavigationDestination(
-                icon: Icon(Icons.subscriptions_outlined),
-                label: 'Багц',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.person_outline),
-                label: 'Профайл',
-              ),
-            ],
+        ),
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab,
+        onDestinationSelected: (index) => setState(() => _tab = index),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            label: 'Нүүр',
           ),
-        );
-      },
+          NavigationDestination(icon: Icon(Icons.search), label: 'Хайлт'),
+          NavigationDestination(
+            icon: Icon(Icons.subscriptions_outlined),
+            label: 'Багц',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            label: 'Профайл',
+          ),
+        ],
+      ),
     );
   }
 }

@@ -3,7 +3,7 @@
 Мобайл программчлалын хичээлийн багийн төсөл. Flutter дээр бичсэн.
 
 - **Firebase Authentication** — имэйлээр бүртгүүлэх, нэвтрэх, нууц үг сэргээх
-- **Cloud Firestore** — хэрэглэгч бүрийн үзсэн киноны түүх
+- **Cloud Firestore** — хэрэглэгч бүрийн үзсэн киноны түүх, демо түрээс, сарын багц
 - **TMDB API** — алдартай, өндөр үнэлгээтэй кино, төрлөөр шүүх, хайлт, трейлер
 - **Манай Movie API** (Node.js + PostgreSQL, BED411) — кинонд сэтгэгдэл, үнэлгээ үлдээх
 - Демо сарын багц, түрээс (★7.0+ кино багцад багтана)
@@ -20,7 +20,8 @@ lib/
 ├── services/
 │   ├── tmdb_service.dart       # TMDB API дуудлага
 │   ├── review_api.dart         # Манай Movie API дуудлага
-│   └── history_service.dart    # Firestore
+│   ├── history_service.dart    # Firestore: үзсэн түүх
+│   └── rental_service.dart     # Firestore: түрээс, багц
 ├── screens/                    # home, search, plan, profile, login, movie_page
 └── widgets/                    # movie_card, movie_poster, reviews_section, message_view
 ```
@@ -81,7 +82,7 @@ Repo: https://github.com/EnkhjinTs/mobile-app
 
 | Хэсэг | Файлууд |
 |---|---|
-| Firebase (нэвтрэлт, түүх, багц) | `lib/main.dart`, `lib/screens/login_form.dart`, `lib/screens/profile_tab.dart`, `lib/screens/plan_tab.dart`, `lib/services/history_service.dart`, `firestore.rules` |
+| Firebase (нэвтрэлт, түүх, багц) | `lib/main.dart`, `lib/screens/login_form.dart`, `lib/screens/profile_tab.dart`, `lib/screens/plan_tab.dart`, `lib/services/history_service.dart`, `lib/services/rental_service.dart`, `firestore.rules` |
 | TMDB (кино, хайлт, дэлгэрэнгүй) | `lib/config/`, `lib/models/movie.dart`, `lib/services/tmdb_service.dart`, `lib/screens/home_tab.dart`, `lib/screens/search_tab.dart`, `lib/screens/movie_page.dart`, `lib/widgets/movie_card.dart`, `lib/widgets/movie_poster.dart` |
 | Movie API (сэтгэгдэл) | `lib/models/review.dart`, `lib/services/review_api.dart`, `lib/widgets/reviews_section.dart` |
 
@@ -119,6 +120,6 @@ Push хийхээс өмнө `git status` ажиллуулж `env.json` жагс
 | `TMDB API key олдсонгүй` | `env.json` байгаа эсэх, F5-аар (эсвэл `--dart-define-from-file=env.json`-тэй) ажиллуулсан эсэх |
 | `TMDB API key буруу байна` | v3 **API Key**-г хуулсан эсэх (Read Access Token биш) |
 | Сэтгэгдэл: `Movie API-тай холбогдож чадсангүй` | `npm run dev` асаалттай эсэх, `MOVIE_API_URL` зөв эсэх |
-| Түүх уншиж чадсангүй | Firestore Rules-ээ publish хийсэн эсэх |
+| Түүх, түрээс хадгалагдахгүй | `firestore.rules`-ийн агуулгыг Firebase Console → Firestore → Rules дээр publish хийсэн эсэх |
 
 Киноны мэдээлэл: [TMDB](https://www.themoviedb.org). This product uses the TMDB API but is not endorsed or certified by TMDB.
