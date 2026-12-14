@@ -41,7 +41,7 @@ class _EpisodesSectionState extends State<EpisodesSection> {
   void _openEpisode(Episode episode) {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: surface,
+      backgroundColor: context.card,
       isScrollControlled: true,
       builder: (context) => _EpisodeSheet(
         episode: episode,
@@ -72,7 +72,7 @@ class _EpisodesSectionState extends State<EpisodesSection> {
             else
               Text(
                 widget.seasons.first.label,
-                style: const TextStyle(color: Colors.white60),
+                style: TextStyle(color: context.muted),
               ),
           ],
         ),
@@ -89,14 +89,14 @@ class _EpisodesSectionState extends State<EpisodesSection> {
             if (snapshot.hasError) {
               return Text(
                 'Ангиудыг ачаалж чадсангүй: ${snapshot.error}',
-                style: const TextStyle(color: Colors.white54),
+                style: TextStyle(color: context.muted),
               );
             }
             final episodes = snapshot.data ?? [];
             if (episodes.isEmpty) {
-              return const Text(
+              return Text(
                 'Энэ улирлын ангиуд хараахан гараагүй байна.',
-                style: TextStyle(color: Colors.white54),
+                style: TextStyle(color: context.muted),
               );
             }
 
@@ -159,10 +159,10 @@ class _EpisodeTile extends StatelessWidget {
                           url,
                           fit: BoxFit.cover,
                           errorBuilder: (_, error, stackTrace) =>
-                              const ColoredBox(color: background),
+                              ColoredBox(color: context.card),
                         )
                       else
-                        const ColoredBox(color: background),
+                        ColoredBox(color: context.card),
                       const Center(
                         child: CircleAvatar(
                           radius: 18,
@@ -190,7 +190,7 @@ class _EpisodeTile extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       episode.meta,
-                      style: const TextStyle(color: Colors.white54, fontSize: 13),
+                      style: TextStyle(color: context.muted, fontSize: 13),
                     ),
                   ],
                   if (episode.overview.isNotEmpty) ...[
@@ -199,7 +199,7 @@ class _EpisodeTile extends StatelessWidget {
                       episode.overview,
                       maxLines: wide ? 3 : 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.35),
+                      style: TextStyle(color: context.soft, fontSize: 13, height: 1.35),
                     ),
                   ],
                 ],
@@ -246,7 +246,7 @@ class _EpisodeSheet extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               '$showTitle · $season-р улирал, ${episode.number}-р анги',
-              style: const TextStyle(color: accent),
+              style: TextStyle(color: context.primary),
             ),
             const SizedBox(height: 4),
             Text(
@@ -259,12 +259,12 @@ class _EpisodeSheet extends StatelessWidget {
                 if (episode.meta.isNotEmpty) episode.meta,
                 if (episode.rating > 0) '★ ${episode.rating.toStringAsFixed(1)}',
               ].join(' · '),
-              style: const TextStyle(color: Colors.white60),
+              style: TextStyle(color: context.muted),
             ),
             const SizedBox(height: 12),
             Text(
               episode.overview.isEmpty ? 'Тайлбар байхгүй.' : episode.overview,
-              style: const TextStyle(height: 1.5, color: Colors.white70),
+              style: TextStyle(height: 1.5, color: context.soft),
             ),
             const SizedBox(height: 20),
           ],

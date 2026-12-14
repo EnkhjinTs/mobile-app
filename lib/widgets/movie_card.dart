@@ -93,7 +93,7 @@ class MovieCard extends StatelessWidget {
               '${movie.countryLabel ?? movie.genre}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.white60, fontSize: 13),
+              style: TextStyle(color: context.muted, fontSize: 13),
             ),
           ),
         ],

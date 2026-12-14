@@ -71,7 +71,7 @@ class _SaveButtonState extends State<SaveButton> {
                 onPressed: onPressed,
                 icon: Icon(
                   saved ? Icons.bookmark : Icons.bookmark_add_outlined,
-                  color: saved ? accent : null,
+                  color: saved ? context.primary : null,
                 ),
               );
             }

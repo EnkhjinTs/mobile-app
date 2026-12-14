@@ -136,13 +136,14 @@ class _Slide extends StatelessWidget {
             ),
           ),
         ),
-        const DecoratedBox(
+        // Доод ирмэгийг хуудасны өнгөнд уусгана (цайвар горимд цайвар).
+        DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Colors.transparent, background],
-              stops: [0.6, 1],
+              colors: [Colors.transparent, context.bg],
+              stops: const [0.82, 1],
             ),
           ),
         ),
@@ -152,7 +153,12 @@ class _Slide extends StatelessWidget {
           bottom: wide ? 72 : 44,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
-            child: Column(
+            // Зураг дээрх бичиг аль ч горимд цагаан байна.
+            child: IconTheme.merge(
+              data: const IconThemeData(color: Colors.white),
+              child: DefaultTextStyle.merge(
+                style: const TextStyle(color: Colors.white),
+                child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
@@ -213,6 +219,8 @@ class _Slide extends StatelessWidget {
                   ],
                 ),
               ],
+            ),
+              ),
             ),
           ),
         ),

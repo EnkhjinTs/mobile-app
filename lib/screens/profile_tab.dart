@@ -8,6 +8,7 @@ import '../models/movie.dart';
 import '../models/rental.dart';
 import '../services/auth_helpers.dart';
 import '../services/history_service.dart';
+import '../services/settings_service.dart';
 import '../services/watchlist_service.dart';
 import '../widgets/movie_card.dart';
 import '../widgets/movie_poster.dart';
@@ -16,7 +17,6 @@ import 'login_form.dart';
 enum _Section { overview, saved, history, settings }
 
 const _danger = Color(0xFFFF8A80);
-const _panel = Color(0xFF17172A);
 
 class ProfileTab extends StatefulWidget {
   const ProfileTab({
@@ -99,6 +99,7 @@ class _ProfileTabState extends State<ProfileTab> {
       onSelect: (s) => setState(() => _section = s),
       onEdit: () => _editProfile(current),
       onSignOut: _signOut,
+      onDarkMode: (dark) => SettingsService.setDark(current.uid, dark),
     );
 
     return LayoutBuilder(
@@ -256,7 +257,7 @@ class _ProfileTabState extends State<ProfileTab> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Material(
-                      color: _panel,
+                      color: context.panel,
                       borderRadius: BorderRadius.circular(14),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(14),
@@ -290,7 +291,7 @@ class _ProfileTabState extends State<ProfileTab> {
                                       e.watchedAt == null
                                           ? 'Хадгалж байна…'
                                           : 'Үзсэн: ${dateLabel(e.watchedAt!)}',
-                                      style: const TextStyle(color: Colors.white60),
+                                      style: TextStyle(color: context.muted),
                                     ),
                                   ],
                                 ),
@@ -340,8 +341,10 @@ class _Sidebar extends StatelessWidget {
     required this.onSelect,
     required this.onEdit,
     required this.onSignOut,
+    required this.onDarkMode,
   });
 
+  final ValueChanged<bool> onDarkMode;
   final String name;
   final String email;
   final _Section selected;
@@ -354,9 +357,9 @@ class _Sidebar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: _panel,
+        color: context.panel,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white10),
+        border: Border.all(color: context.line),
       ),
       child: Column(
         children: [
@@ -368,21 +371,21 @@ class _Sidebar extends StatelessWidget {
             style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 4),
-          Text(email, style: const TextStyle(color: Colors.white60)),
+          Text(email, style: TextStyle(color: context.muted)),
           const SizedBox(height: 20),
           OutlinedButton(
             onPressed: onEdit,
             style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.white,
-              side: const BorderSide(color: Colors.white38),
+              foregroundColor: context.text,
+              side: BorderSide(color: context.faint),
               padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 16),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             child: const Text('Профайл засах'),
           ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 20),
-            child: Divider(color: Colors.white12, height: 1),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20),
+            child: Divider(color: context.line, height: 1),
           ),
           _MenuItem(
             icon: Icons.person_outline,
@@ -408,14 +411,15 @@ class _Sidebar extends StatelessWidget {
             selected: selected == _Section.settings,
             onTap: () => onSelect(_Section.settings),
           ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 16),
-            child: Divider(color: Colors.white12, height: 1),
+          _ThemeSwitch(onChanged: onDarkMode),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Divider(color: context.line, height: 1),
           ),
           _MenuItem(
             icon: Icons.logout,
             label: 'Гарах',
-            color: _danger,
+            color: context.isDark ? _danger : const Color(0xFFD93B3B),
             selected: false,
             onTap: onSignOut,
           ),
@@ -463,8 +467,8 @@ class _Avatar extends StatelessWidget {
             right: 4,
             bottom: 4,
             child: Material(
-              color: background,
-              shape: const CircleBorder(side: BorderSide(color: Colors.white24)),
+              color: context.card,
+              shape: CircleBorder(side: BorderSide(color: context.line)),
               child: InkWell(
                 customBorder: const CircleBorder(),
                 onTap: onEdit,
@@ -498,11 +502,11 @@ class _MenuItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? background : (color ?? Colors.white);
+    final fg = selected ? context.onPrimary : (color ?? context.text);
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Material(
-        color: selected ? accent : Colors.transparent,
+        color: selected ? context.primary : Colors.transparent,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
@@ -556,7 +560,10 @@ class _PlanCard extends StatelessWidget {
       child: Stack(
         children: [
           const Positioned.fill(child: CustomPaint(painter: _WavePainter())),
-          Padding(
+          // Багцын карт аль ч горимд бараан тул бичиг нь цагаан.
+          DefaultTextStyle.merge(
+            style: const TextStyle(color: Colors.white),
+            child: Padding(
             padding: const EdgeInsets.all(28),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -617,6 +624,7 @@ class _PlanCard extends StatelessWidget {
                 ),
               ],
             ),
+          ),
           ),
         ],
       ),
@@ -764,7 +772,7 @@ class _ContinueCard extends StatelessWidget {
                 ),
                 Text(
                   '${left.inHours} цаг үлдсэн',
-                  style: const TextStyle(color: Colors.white54, fontSize: 13),
+                  style: TextStyle(color: context.muted, fontSize: 13),
                 ),
               ],
             ),
@@ -858,14 +866,14 @@ class _SettingsPage extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Material(
-          color: _panel,
+          color: context.panel,
           borderRadius: BorderRadius.circular(14),
           child: ListTile(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-            leading: Icon(icon, color: accent),
+            leading: Icon(icon, color: context.primary),
             title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-            subtitle: Text(subtitle, style: const TextStyle(color: Colors.white60)),
+            subtitle: Text(subtitle, style: TextStyle(color: context.muted)),
             trailing: onTap == null ? null : const Icon(Icons.chevron_right),
             onTap: onTap,
           ),
@@ -877,6 +885,25 @@ class _SettingsPage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const _PageTitle('Тохиргоо'),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Material(
+            color: context.panel,
+            borderRadius: BorderRadius.circular(14),
+            child: SwitchListTile(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+              secondary: Icon(Icons.dark_mode_outlined, color: context.primary),
+              title: const Text('Харанхуй горим', style: TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: Text(
+                context.isDark ? 'Асаалттай' : 'Унтраалттай (цайвар горим)',
+                style: TextStyle(color: context.muted),
+              ),
+              value: context.isDark,
+              onChanged: (dark) => SettingsService.setDark(user.uid, dark),
+            ),
+          ),
+        ),
         tile(Icons.badge_outlined, 'Нэр солих', displayNameOf(user), onEdit),
         tile(Icons.lock_reset, 'Нууц үг солих', 'Имэйлээр холбоос илгээнэ',
             () => _resetPassword(context)),
@@ -988,10 +1015,10 @@ class _Muted extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: _panel,
+        color: context.panel,
         borderRadius: BorderRadius.circular(14),
       ),
-      child: Text(text, style: const TextStyle(color: Colors.white60)),
+      child: Text(text, style: TextStyle(color: context.muted)),
     );
   }
 }
@@ -1004,4 +1031,34 @@ class _Loading extends StatelessWidget {
         padding: EdgeInsets.all(24),
         child: Center(child: CircularProgressIndicator()),
       );
+}
+
+/// Самбар дахь "Харанхуй горим" асаах/унтраах.
+class _ThemeSwitch extends StatelessWidget {
+  const _ThemeSwitch({required this.onChanged});
+
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    // Одоогийн горимыг theme-ээс уншина. Ингэснээр горим солигдох бүрт
+    // switch өөрөө шинэчлэгдэнэ.
+    final value = context.isDark;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 4, 0),
+      child: Row(
+        children: [
+          Icon(Icons.dark_mode_outlined, color: context.text),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Text(
+              'Харанхуй горим',
+              style: TextStyle(color: context.text, fontSize: 16, fontWeight: FontWeight.w500),
+            ),
+          ),
+          Switch(value: value, onChanged: onChanged),
+        ],
+      ),
+    );
+  }
 }

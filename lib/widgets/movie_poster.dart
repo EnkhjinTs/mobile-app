@@ -11,14 +11,14 @@ class MoviePoster extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fallback = ColoredBox(
-      color: surface,
+      color: context.card,
       child: Center(
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.movie_outlined, color: accent, size: 34),
+              Icon(Icons.movie_outlined, color: context.primary, size: 34),
               const SizedBox(height: 8),
               Text(
                 movie.title,

@@ -105,7 +105,7 @@ class _MoviePageState extends State<MoviePage> {
                       movie.title,
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
-                    Text(info, style: const TextStyle(color: accent)),
+                    Text(info, style: TextStyle(color: context.primary)),
                     if (details != null && details.genres.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       Wrap(

@@ -16,6 +16,7 @@ import 'screens/plan_tab.dart';
 import 'screens/profile_tab.dart';
 import 'screens/search_tab.dart';
 import 'services/rental_service.dart';
+import 'services/settings_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,11 +32,17 @@ class KinoGoApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'KinoGo',
-      debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
-      home: const KinoGoHome(),
+    // Профайлын switch themeMode-ийг солиход апп бүхэлдээ шинэ өнгөөр зурагдана.
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: themeMode,
+      builder: (context, mode, _) => MaterialApp(
+        title: 'KinoGo',
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(Brightness.light),
+        darkTheme: buildTheme(Brightness.dark),
+        themeMode: mode,
+        home: const KinoGoHome(),
+      ),
     );
   }
 }
@@ -90,6 +97,8 @@ class _KinoGoHomeState extends State<KinoGoHome> {
       _rentals = [];
     });
     if (user == null) return;
+
+    SettingsService.loadTheme(user.uid);
 
     final service = RentalService(user.uid);
     _planSub = service.watchPlan().listen(
@@ -386,9 +395,9 @@ class _TopBar extends StatelessWidget implements PreferredSizeWidget {
       automaticallyImplyLeading: showBack,
       toolbarHeight: 68,
       titleSpacing: wide ? 48 : 16,
-      backgroundColor: background,
+      backgroundColor: context.bg,
       surfaceTintColor: Colors.transparent,
-      shape: const Border(bottom: BorderSide(color: Colors.white10)),
+      shape: Border(bottom: BorderSide(color: context.line)),
       title: Row(
         children: [
           const _Logo(),
@@ -397,7 +406,7 @@ class _TopBar extends StatelessWidget implements PreferredSizeWidget {
               width: 1,
               height: 28,
               margin: const EdgeInsets.symmetric(horizontal: 28),
-              color: Colors.white24,
+              color: context.line,
             ),
             for (var i = 0; i < tabs.length; i++)
               _NavItem(
@@ -415,7 +424,7 @@ class _TopBar extends StatelessWidget implements PreferredSizeWidget {
           icon: Icon(
             Icons.search,
             size: 28,
-            color: selected == -1 ? accent : null,
+            color: selected == -1 ? context.primary : null,
           ),
         ),
         const SizedBox(width: 8),
@@ -425,17 +434,17 @@ class _TopBar extends StatelessWidget implements PreferredSizeWidget {
             onTap: onProfile,
             child: CircleAvatar(
               radius: 20,
-              backgroundColor: selected == 4 ? accent : surface,
+              backgroundColor: selected == 4 ? context.primary : context.card,
               child: email.isEmpty
                   ? Icon(
                       Icons.person,
-                      color: selected == 4 ? background : accent,
+                      color: selected == 4 ? context.onPrimary : context.primary,
                     )
                   : Text(
                       email.characters.first.toUpperCase(),
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: selected == 4 ? background : accent,
+                        color: selected == 4 ? context.onPrimary : context.primary,
                       ),
                     ),
             ),
@@ -451,14 +460,14 @@ class _Logo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Text.rich(
+    return Text.rich(
       TextSpan(
         children: [
-          TextSpan(text: 'Kino'),
-          TextSpan(text: 'Go', style: TextStyle(color: accent)),
+          const TextSpan(text: 'Kino'),
+          TextSpan(text: 'Go', style: TextStyle(color: context.primary)),
         ],
       ),
-      style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.5),
+      style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.5),
     );
   }
 }
@@ -492,7 +501,7 @@ class _NavItem extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w600,
-                  color: selected ? accent : Colors.white70,
+                  color: selected ? context.primary : context.soft,
                 ),
               ),
               const SizedBox(height: 8),
@@ -500,7 +509,7 @@ class _NavItem extends StatelessWidget {
                 duration: const Duration(milliseconds: 200),
                 height: 3,
                 decoration: BoxDecoration(
-                  color: selected ? accent : Colors.transparent,
+                  color: selected ? context.primary : Colors.transparent,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),

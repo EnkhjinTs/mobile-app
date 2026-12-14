@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../common.dart';
+
 /// Алдаа эсвэл хоосон төлөвийг харуулна. onRetry өгвөл товч гарна.
 class MessageView extends StatelessWidget {
   const MessageView({
@@ -20,7 +22,7 @@ class MessageView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 44, color: Colors.white38),
+          Icon(icon, size: 44, color: context.faint),
           const SizedBox(height: 12),
           Text(message, textAlign: TextAlign.center),
           if (onRetry != null) ...[

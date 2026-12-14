@@ -208,20 +208,20 @@ class _SearchTabState extends State<SearchTab> {
         _search(v.trim());
       },
       style: TextStyle(fontSize: wide ? 22 : 17),
-      cursorColor: accent,
+      cursorColor: context.primary,
       decoration: InputDecoration(
         hintText: 'Кино, олон ангит хайх...',
         hintStyle: TextStyle(
-          color: Colors.white38,
+          color: context.faint,
           fontStyle: FontStyle.italic,
           fontSize: wide ? 22 : 17,
         ),
         filled: true,
-        fillColor: const Color(0xFF15152A),
+        fillColor: context.fieldFill,
         contentPadding: EdgeInsets.symmetric(vertical: wide ? 28 : 18),
         prefixIcon: Padding(
           padding: EdgeInsets.symmetric(horizontal: wide ? 24 : 14),
-          child: Icon(Icons.search, size: wide ? 34 : 26, color: accent),
+          child: Icon(Icons.search, size: wide ? 34 : 26, color: context.primary),
         ),
         suffixIcon: Padding(
           padding: const EdgeInsets.only(right: 16),
@@ -231,12 +231,12 @@ class _SearchTabState extends State<SearchTab> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                border: Border.all(color: Colors.white30),
+                border: Border.all(color: context.faint),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 _controller.text.isEmpty ? 'Esc' : '✕',
-                style: const TextStyle(color: Colors.white70),
+                style: TextStyle(color: context.soft),
               ),
             ),
           ),
@@ -244,11 +244,14 @@ class _SearchTabState extends State<SearchTab> {
         suffixIconConstraints: const BoxConstraints(minHeight: 0, minWidth: 0),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide(color: accent.withValues(alpha: 0.7), width: 1.5),
+          borderSide: BorderSide(
+            color: context.primary.withValues(alpha: 0.7),
+            width: 1.5,
+          ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: accent, width: 2.5),
+          borderSide: BorderSide(color: context.primary, width: 2.5),
         ),
       ),
     );
@@ -265,14 +268,14 @@ class _SearchTabState extends State<SearchTab> {
               runSpacing: 10,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                const Row(
+                Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.history, color: Colors.white60),
-                    SizedBox(width: 8),
+                    Icon(Icons.history, color: context.muted),
+                    const SizedBox(width: 8),
                     Text(
                       'Сүүлийн хайлтууд',
-                      style: TextStyle(color: Colors.white70, fontSize: 16),
+                      style: TextStyle(color: context.soft, fontSize: 16),
                     ),
                   ],
                 ),
@@ -283,7 +286,7 @@ class _SearchTabState extends State<SearchTab> {
                     onDeleted: () => _forget(q),
                     deleteIcon: const Icon(Icons.close, size: 18),
                     backgroundColor: Colors.transparent,
-                    side: const BorderSide(color: Colors.white30),
+                    side: BorderSide(color: context.faint),
                     shape: const StadiumBorder(),
                   ),
               ],
@@ -393,7 +396,7 @@ class _TrendCard extends StatelessWidget {
     final url = movie.backdropUrl?.replaceFirst('/w1280', '/w780');
 
     return Material(
-      color: surface,
+      color: context.card,
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -426,6 +429,7 @@ class _TrendCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
+                  color: Colors.white,
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
                   shadows: [Shadow(blurRadius: 8, color: Colors.black)],

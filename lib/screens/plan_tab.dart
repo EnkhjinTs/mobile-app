@@ -14,7 +14,7 @@ class PlanTab extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       children: [
         Card(
-          color: surface,
+          color: context.card,
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Column(

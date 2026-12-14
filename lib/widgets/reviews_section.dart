@@ -127,7 +127,7 @@ class _ReviewsSectionState extends State<ReviewsSection> {
             if (average != null)
               Text(
                 '★ ${average.toStringAsFixed(1)} / 5 · ${_reviews.length}',
-                style: const TextStyle(color: accent),
+                style: TextStyle(color: context.primary),
               ),
           ],
         ),
@@ -139,7 +139,7 @@ class _ReviewsSectionState extends State<ReviewsSection> {
           )
         else if (_error != null)
           Card(
-            color: surface,
+            color: context.card,
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -189,7 +189,7 @@ class _ReviewsSectionState extends State<ReviewsSection> {
 
   Widget _form() {
     return Card(
-      color: surface,
+      color: context.card,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(

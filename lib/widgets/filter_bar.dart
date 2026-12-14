@@ -28,7 +28,7 @@ class FilterDropdown<T> extends StatelessWidget {
 
     return PopupMenuButton<int>(
       tooltip: label,
-      color: surface,
+      color: context.card,
       position: PopupMenuPosition.under,
       constraints: const BoxConstraints(minWidth: 180, maxHeight: 420),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -42,7 +42,7 @@ class FilterDropdown<T> extends StatelessWidget {
                 SizedBox(
                   width: 24,
                   child: options[i].$1 == selected
-                      ? const Icon(Icons.check, size: 18, color: accent)
+                      ? Icon(Icons.check, size: 18, color: context.primary)
                       : null,
                 ),
                 const SizedBox(width: 8),
@@ -54,8 +54,12 @@ class FilterDropdown<T> extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
-          color: selected == null ? Colors.transparent : accent.withValues(alpha: 0.15),
-          border: Border.all(color: selected == null ? Colors.white24 : accent),
+          color: selected == null
+              ? Colors.transparent
+              : context.primary.withValues(alpha: 0.15),
+          border: Border.all(
+            color: selected == null ? context.faint : context.primary,
+          ),
           borderRadius: BorderRadius.circular(10),
         ),
         child: Row(
