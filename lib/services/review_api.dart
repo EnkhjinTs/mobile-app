@@ -20,6 +20,12 @@ class ReviewApi {
 
   String get baseUrl => Env.movieApiUrl;
 
+  /// Апп нээгдэхэд серверийг урьдчилан сэрээнэ (хариуг хүлээхгүй).
+  static void wakeUp() {
+    final uri = Uri.parse('${Env.movieApiUrl}/health');
+    http.get(uri).timeout(const Duration(seconds: 70)).ignore();
+  }
+
   Uri _uri(String path, [Map<String, String>? params]) {
     final base = Uri.parse(baseUrl);
     final prefix = base.path.endsWith('/')
@@ -44,10 +50,12 @@ class ReviewApi {
     try {
       final request = switch (method) {
         'POST' => _client.post(uri, headers: headers, body: jsonEncode(body)),
+        'PATCH' => _client.patch(uri, headers: headers, body: jsonEncode(body)),
         'DELETE' => _client.delete(uri),
         _ => _client.get(uri),
       };
-      res = await request.timeout(const Duration(seconds: 10));
+      // Render-ийн үнэгүй сервер унтсан бол сэрэхэд ~1 минут болдог.
+      res = await request.timeout(const Duration(seconds: 70));
     } catch (_) {
       throw ApiException(
         'Movie API-тай холбогдож чадсангүй ($baseUrl). '
@@ -146,6 +154,18 @@ class ReviewApi {
     await _send('POST', '/movies/$apiMovieId/reviews', body: {
       'rating': rating,
       'authorName': authorName,
+      'comment': (comment == null || comment.trim().isEmpty) ? null : comment.trim(),
+    });
+  }
+
+  /// Өөрийн сэтгэгдлийн үнэлгээ, текстийг засна (PATCH /reviews/{id}).
+  Future<void> updateReview(
+    int reviewId, {
+    required int rating,
+    String? comment,
+  }) async {
+    await _send('PATCH', '/reviews/$reviewId', body: {
+      'rating': rating,
       'comment': (comment == null || comment.trim().isEmpty) ? null : comment.trim(),
     });
   }
