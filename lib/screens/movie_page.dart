@@ -1,5 +1,4 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -37,8 +36,15 @@ class _MoviePageState extends State<MoviePage> {
     try {
       await HistoryService(user.uid).add(widget.movie);
       if (mounted) notify(context, 'Үзсэн киноны түүхэнд нэмлээ.');
-    } on FirebaseException {
-      if (mounted) notify(context, 'Түүхийг хадгалж чадсангүй.');
+    } on FirebaseException catch (e) {
+      if (mounted) {
+        notify(
+          context,
+          e.code == 'permission-denied'
+              ? 'Түүхийг хадгалж чадсангүй: Firestore Rules зөвшөөрөхгүй байна.'
+              : 'Түүхийг хадгалж чадсангүй (${e.code}).',
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }

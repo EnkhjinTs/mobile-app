@@ -27,25 +27,6 @@ lib/
 
 ---
 
-## 0. GitHub руу push хийхээс өмнө ЗААВАЛ
-
-`lib/` дотор **android-studio-rabbit2-patch3-windows.exe (1.5 GB)** байсан бөгөөд анхны commit-д орчихсон. GitHub 100 MB-аас том файл хүлээж авдаггүй тул push хийхэд алдаа заана.
-
-1. Эдгээр файлыг `lib/`-ээс **устгана** (exe хэрэгтэй бол Downloads руу зөөнө):
-   - `lib/android-studio-rabbit2-patch3-windows.exe`
-   - `lib/movie-api-final-files.zip`, `lib/movie-api-js.zip`
-   - `lib/lolokino_movies.dart` (одоо кинонууд API-аас ирдэг тул хэрэггүй болсон)
-2. GitHub руу одоогоор юу ч push хийгдээгүй байгаа тул git түүхийг шинээр эхлүүлэхэд хамгийн амар. VS Code терминал дээр:
-
-```powershell
-Remove-Item -Recurse -Force .git
-git init
-```
-
-Ингэхэд 1.5 GB-ын хуучин commit хамт устаж, дискний зай чөлөөлөгдөнө. Код өөрөө устахгүй.
-
----
-
 ## 1. Тохиргоо
 
 ```powershell
@@ -92,59 +73,42 @@ TMDB-ийн кино манай API-д нэр, оноороо холбогдон
 
 ---
 
-## 2. Багаар GitHub-д push хийх
+## 2. Багаар ажиллах
 
-Repo: https://github.com/EnkhjinTs/kinogo
-Repo эзэмшигч **Settings → Collaborators** хэсэгт бусад гишүүдийг нэмнэ.
+Repo: https://github.com/EnkhjinTs/mobile-app
 
-| Гишүүн | Branch | Файлууд |
-|---|---|---|
-| Гишүүн 1 | `main` (суурь) | `pubspec.yaml`, `pubspec.lock`, `.metadata`, `analysis_options.yaml`, `.gitignore`, `env.example.json`, `README.md`, `firebase.json`, `firestore.rules`, `.vscode/`, `android/`, `ios/`, `web/`, `windows/`, `linux/`, `macos/`, `lib/main.dart`, `lib/common.dart`, `lib/firebase_options.dart`, `lib/models/rental.dart`, `lib/services/history_service.dart`, `lib/screens/login_form.dart`, `lib/screens/profile_tab.dart`, `lib/screens/plan_tab.dart` |
-| Гишүүн 2 | `feature/tmdb` | `lib/config/`, `lib/models/movie.dart`, `lib/services/tmdb_service.dart`, `lib/screens/home_tab.dart`, `lib/screens/search_tab.dart`, `lib/screens/movie_page.dart`, `lib/widgets/movie_card.dart`, `lib/widgets/movie_poster.dart`, `lib/widgets/message_view.dart`, `test/` |
-| Гишүүн 3 | `feature/reviews-api` | `lib/models/review.dart`, `lib/services/review_api.dart`, `lib/widgets/reviews_section.dart` |
+Код `main` branch дээр байгаа. Гишүүн бүр өөрийн хэсгээ branch дээр сайжруулж, pull request-ээр нэгтгэнэ.
 
-2 хүнтэй бол Гишүүн 3-ын хэсгийг Гишүүн 2 нь хийнэ.
+| Хэсэг | Файлууд |
+|---|---|
+| Firebase (нэвтрэлт, түүх, багц) | `lib/main.dart`, `lib/screens/login_form.dart`, `lib/screens/profile_tab.dart`, `lib/screens/plan_tab.dart`, `lib/services/history_service.dart`, `firestore.rules` |
+| TMDB (кино, хайлт, дэлгэрэнгүй) | `lib/config/`, `lib/models/movie.dart`, `lib/services/tmdb_service.dart`, `lib/screens/home_tab.dart`, `lib/screens/search_tab.dart`, `lib/screens/movie_page.dart`, `lib/widgets/movie_card.dart`, `lib/widgets/movie_poster.dart` |
+| Movie API (сэтгэгдэл) | `lib/models/review.dart`, `lib/services/review_api.dart`, `lib/widgets/reviews_section.dart` |
 
-### Гишүүн 1: суурь кодыг main руу
-
-VS Code-ын **Source Control** хэсэгт зөвхөн дээрх хүснэгтийн өөрийн файлуудын хажууд **+** дарж stage хийнэ. Эсвэл терминалаар:
+### Шинэ гишүүн эхлэх
 
 ```powershell
-git add pubspec.yaml pubspec.lock .metadata analysis_options.yaml .gitignore env.example.json README.md firebase.json firestore.rules .vscode android ios web windows linux macos
-git add lib/main.dart lib/common.dart lib/firebase_options.dart lib/models/rental.dart lib/services/history_service.dart lib/screens/login_form.dart lib/screens/profile_tab.dart lib/screens/plan_tab.dart
-git commit -m "Суурь бүтэц, Firebase нэвтрэлт, үзсэн түүх"
-git branch -M main
-git remote add origin https://github.com/EnkhjinTs/kinogo.git
-git push -u origin main
+git clone https://github.com/EnkhjinTs/mobile-app.git
+cd mobile-app
+flutter pub get
+Copy-Item env.example.json env.json   # TMDB key-гээ бичнэ
 ```
 
-Push хийхээс өмнө `git status` ажиллуулж `env.json`, `.exe`, `.zip` жагсаалтад **байхгүй** эсэхийг шалгаарай.
-
-### Гишүүн 2, 3: өөрийн хэсгийг branch дээр
-
-Өөрт оногдсон файлуудыг энэ хавтаснаас авна (Drive, чатаар дамжуулж болно). Дараа нь өөрийн компьютер дээр:
-
-```powershell
-git clone https://github.com/EnkhjinTs/kinogo.git
-cd kinogo
-git checkout -b feature/tmdb
-# өөрийн файлуудаа lib/ дотор яг ижил байршилд хуулна
-git add lib/config lib/models/movie.dart lib/services/tmdb_service.dart lib/screens/home_tab.dart lib/screens/search_tab.dart lib/screens/movie_page.dart lib/widgets/movie_card.dart lib/widgets/movie_poster.dart lib/widgets/message_view.dart test
-git commit -m "TMDB API холболт, нүүр, хайлт, киноны дэлгэрэнгүй"
-git push -u origin feature/tmdb
-```
-
-Гишүүн 3 мөн адил `feature/reviews-api` branch нээгээд өөрийн 3 файлаа оруулна.
-
-GitHub дээр **Compare & pull request** → өөр гишүүнээр шалгуулаад → **Merge**. Хүн бүр өөр файл засах тул conflict гарахгүй. Гурван хэсэг бүгд merge болсны дараа апп бүтнээрээ ажиллана. Дараа нь хүн бүр:
+### Өөрчлөлт оруулах
 
 ```powershell
 git checkout main
 git pull origin main
-flutter pub get
+git checkout -b feature/oorchlolt-ner
+# ... код бичих ...
+git add .
+git commit -m "Юу хийснээ товч бичнэ"
+git push -u origin feature/oorchlolt-ner
 ```
 
-Цаашид ч `main` дээр шууд push хийхгүй, үргэлж branch → pull request → merge дарааллаар явна.
+GitHub дээр **Compare & pull request** → өөр гишүүнээр шалгуулаад → **Merge**. `main` дээр шууд push хийхгүй.
+
+Push хийхээс өмнө `git status` ажиллуулж `env.json` жагсаалтад байхгүй эсэхийг шалгаарай.
 
 ---
 
@@ -156,6 +120,5 @@ flutter pub get
 | `TMDB API key буруу байна` | v3 **API Key**-г хуулсан эсэх (Read Access Token биш) |
 | Сэтгэгдэл: `Movie API-тай холбогдож чадсангүй` | `npm run dev` асаалттай эсэх, `MOVIE_API_URL` зөв эсэх |
 | Түүх уншиж чадсангүй | Firestore Rules-ээ publish хийсэн эсэх |
-| Push: `file exceeds GitHub's file size limit` | 0-р алхмыг хийгээгүй байна |
 
 Киноны мэдээлэл: [TMDB](https://www.themoviedb.org). This product uses the TMDB API but is not endorsed or certified by TMDB.
