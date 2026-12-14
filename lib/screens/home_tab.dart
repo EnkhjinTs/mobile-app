@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
 
-import '../common.dart';
 import '../models/movie.dart';
 import '../services/tmdb_service.dart';
+import '../widgets/filter_bar.dart';
+import '../widgets/hero_carousel.dart';
 import '../widgets/message_view.dart';
 import '../widgets/movie_card.dart';
-import '../widgets/movie_poster.dart';
 
+/// Нүүр: слайдер, "Бүх кино" (улс/төрлөөр шүүдэг), бусад хэсгүүд.
 class HomeTab extends StatefulWidget {
-  const HomeTab({super.key, required this.onOpenMovie});
+  const HomeTab({super.key, required this.onOpenMovie, required this.onBrowse});
 
   final void Function(Movie) onOpenMovie;
+
+  /// "Бүгд ›" дарахад Кино эсвэл Олон ангит таб руу шүүлтүүртэй нь шилжинэ.
+  final void Function(MediaType type, String? country) onBrowse;
 
   @override
   State<HomeTab> createState() => _HomeTabState();
@@ -19,13 +23,21 @@ class HomeTab extends StatefulWidget {
 class _HomeTabState extends State<HomeTab> {
   final _api = TmdbService();
 
-  List<Movie> _top = [];
-  List<Movie> _movies = [];
-  int _page = 1;
+  List<Movie> _trending = [];
+  List<Movie> _mostViewed = [];
+  final _year = DateTime.now().year;
+  List<Movie> _koreanTv = [];
+  List<Movie> _mongolian = [];
+  List<Movie> _popularTv = [];
+  List<Movie> _cartoons = [];
+
+  // "Бүх кино" мөр ба түүний шүүлтүүр
+  List<Movie> _popular = [];
+  String? _country;
   int? _genreId;
+  bool _rowLoading = false;
 
   bool _loading = true;
-  bool _loadingMore = false;
   String? _error;
 
   @override
@@ -34,22 +46,46 @@ class _HomeTabState extends State<HomeTab> {
     _load();
   }
 
-  Future<List<Movie>> _fetch(int page) {
-    final genre = _genreId;
-    return genre == null
-        ? _api.popular(page: page)
-        : _api.byGenre(genre, page: page);
+  /// Нэг хэсэг алдаа өгсөн ч бусад нь харагдана.
+  Future<List<Movie>> _safe(Future<List<Movie>> future) =>
+      future.catchError((Object _) => <Movie>[]);
+
+  Future<List<Movie>> _fetchPopular() {
+    if (_country == null && _genreId == null) return _api.popular();
+    return _api.discover(
+      type: MediaType.movie,
+      country: _country,
+      genreId: _genreId,
+    );
   }
 
   Future<void> _load() async {
     setState(() => _error = null);
     try {
-      final results = await Future.wait([_api.topRated(), _fetch(1)]);
+      // Эхнийх нь алдаа өгвөл (жишээ нь интернэтгүй) бүх хуудас алдаа харуулна.
+      final popular = await _fetchPopular();
+      final rest = await Future.wait([
+        _safe(_api.trending()),
+        _safe(_api.discover(type: MediaType.tv, country: 'KR')),
+        _safe(_api.discover(type: MediaType.movie, country: 'MN')),
+        _safe(_api.popularTv()),
+        _safe(_api.topRated()),
+        _safe(_api.hitsOfYear(type: MediaType.movie, year: _year)),
+        _safe(_api.hitsOfYear(type: MediaType.tv, year: _year)),
+        _safe(_api.cartoons()),
+      ]);
       if (!mounted) return;
       setState(() {
-        _top = results[0];
-        _movies = results[1];
-        _page = 1;
+        _popular = popular;
+        _cartoons = rest[7];
+        _trending = _heroSlides(rest[0], _cartoons);
+        _koreanTv = rest[1];
+        _mongolian = rest[2];
+        _popularTv = rest[3];
+        // Энэ оны хит кино, цуврал + өндөр үнэлгээтэй кино: давхардлыг хасаад
+        // үзэлтээр нь эрэмбэлнэ.
+        _mostViewed = _unique([...rest[5], ...rest[6], ...rest[4]])
+          ..sort((a, b) => b.popularity.compareTo(a.popularity));
       });
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
@@ -58,49 +94,64 @@ class _HomeTabState extends State<HomeTab> {
     }
   }
 
-  Future<void> _selectGenre(int? id) async {
+  /// Слайдер: долоо хоногийн трендийн 4 + хүүхэлдэйн кино 2, холилдсон.
+  List<Movie> _heroSlides(List<Movie> trending, List<Movie> cartoons) {
+    final kids = cartoons.where((m) => m.backdrop.isNotEmpty).take(2).toList();
+    final top = trending.take(4).toList();
+    return _unique([
+      ...top.take(2),
+      if (kids.isNotEmpty) kids[0],
+      ...top.skip(2),
+      if (kids.length > 1) kids[1],
+    ]);
+  }
+
+  /// Нэг кино хоёр жагсаалтад давхардсан бол нэгийг нь үлдээнэ.
+  List<Movie> _unique(List<Movie> movies) {
+    final seen = <String>{};
+    return [for (final m in movies) if (seen.add(m.id)) m];
+  }
+
+  Future<void> _filter({String? country, int? genreId}) async {
     setState(() {
-      _genreId = id;
-      _movies = [];
-      _loadingMore = true;
-      _error = null;
+      _country = country;
+      _genreId = genreId;
+      _rowLoading = true;
     });
+    final key = '$country|$genreId';
     try {
-      final list = await _fetch(1);
-      if (!mounted || _genreId != id) return;
-      setState(() {
-        _movies = list;
-        _page = 1;
-      });
-    } catch (e) {
-      if (mounted && _genreId == id) setState(() => _error = '$e');
+      final list = await _fetchPopular();
+      if (mounted && key == '$_country|$_genreId') setState(() => _popular = list);
+    } catch (_) {
+      if (mounted) setState(() => _popular = []);
     } finally {
-      if (mounted && _genreId == id) setState(() => _loadingMore = false);
+      if (mounted && key == '$_country|$_genreId') {
+        setState(() => _rowLoading = false);
+      }
     }
   }
 
-  Future<void> _more() async {
-    final genre = _genreId;
-    setState(() => _loadingMore = true);
-    try {
-      final list = await _fetch(_page + 1);
-      if (!mounted || _genreId != genre) return;
-      setState(() {
-        _movies = [..._movies, ...list];
-        _page++;
-      });
-    } catch (e) {
-      if (mounted) notify(context, '$e');
-    } finally {
-      if (mounted && _genreId == genre) setState(() => _loadingMore = false);
-    }
+  Widget _section(String title, List<Movie> movies, {VoidCallback? onMore}) {
+    if (movies.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeader(
+          title: title,
+          trailing: onMore == null
+              ? null
+              : TextButton(onPressed: onMore, child: const Text('Бүгд ›')),
+        ),
+        MovieRow(movies: movies, onOpenMovie: widget.onOpenMovie),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: CircularProgressIndicator());
 
-    if (_error != null && _top.isEmpty && _movies.isEmpty) {
+    if (_error != null) {
       return Center(
         child: MessageView(
           icon: Icons.wifi_off_rounded,
@@ -113,158 +164,54 @@ class _HomeTabState extends State<HomeTab> {
       );
     }
 
-    final featured = _top.isNotEmpty ? _top.first : null;
-    final genreTitle = _genreId == null
-        ? 'Алдартай кино'
-        : genreNames[_genreId]?.$1 ?? 'Кино';
-
     return RefreshIndicator(
       onRefresh: _load,
-      child: CustomScrollView(
+      child: ListView(
         key: const PageStorageKey('home'),
-        slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (featured != null) _Featured(
-                    movie: featured,
-                    onOpen: () => widget.onOpenMovie(featured),
-                  ),
-                  const SizedBox(height: 24),
-                  heading(context, 'Киноны төрөл'),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    height: 40,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      children: [
-                        _chip('Бүгд', null),
-                        for (final entry in genreNames.entries)
-                          _chip(entry.value.$1, entry.key),
-                      ],
-                    ),
-                  ),
-                  if (_genreId == null && _top.length > 1) ...[
-                    const SizedBox(height: 24),
-                    heading(context, 'Өндөр үнэлгээтэй'),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: 210,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: _top.length - 1,
-                        separatorBuilder: (_, _) => const SizedBox(width: 12),
-                        itemBuilder: (context, index) {
-                          final movie = _top[index + 1];
-                          return SizedBox(
-                            width: 132,
-                            child: MovieCard(
-                              movie: movie,
-                              onTap: () => widget.onOpenMovie(movie),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 24),
-                  heading(context, genreTitle),
-                ],
-              ),
+        padding: const EdgeInsets.only(bottom: 40),
+        children: [
+          HeroCarousel(movies: _trending, onOpen: widget.onOpenMovie),
+          _section('🔥 Хамгийн их үзэлттэй кино', _mostViewed),
+          _section('🧸 Хүүхэлдэйн кино', _cartoons),
+          SectionHeader(
+            title: 'Бүх кино',
+            wrapOnNarrow: true,
+            trailing: CountryGenreFilters(
+              type: MediaType.movie,
+              country: _country,
+              genreId: _genreId,
+              onCountry: (c) => _filter(country: c, genreId: _genreId),
+              onGenre: (g) => _filter(country: _country, genreId: g),
             ),
           ),
-          if (_error != null && _movies.isEmpty)
-            SliverToBoxAdapter(
-              child: MessageView(
-                message: _error!,
-                onRetry: () => _selectGenre(_genreId),
-              ),
-            ),
-          MovieGrid(movies: _movies, onOpenMovie: widget.onOpenMovie),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-              child: _loadingMore
-                  ? const Center(child: CircularProgressIndicator())
-                  : _movies.isEmpty
-                  ? const SizedBox.shrink()
-                  : OutlinedButton(
-                      onPressed: _more,
-                      child: const Text('Цааш үзэх'),
-                    ),
-            ),
+          if (_rowLoading)
+            const SizedBox(
+              height: 200,
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_popular.isEmpty)
+            const MessageView(
+              icon: Icons.movie_filter_outlined,
+              message: 'Энэ шүүлтүүрээр кино олдсонгүй.',
+            )
+          else
+            MovieRow(movies: _popular, onOpenMovie: widget.onOpenMovie),
+          _section(
+            'Солонгос олон ангит',
+            _koreanTv,
+            onMore: () => widget.onBrowse(MediaType.tv, 'KR'),
+          ),
+          _section(
+            'Монгол кино',
+            _mongolian,
+            onMore: () => widget.onBrowse(MediaType.movie, 'MN'),
+          ),
+          _section(
+            'Олон ангит цуврал',
+            _popularTv,
+            onMore: () => widget.onBrowse(MediaType.tv, null),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _chip(String label, int? id) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: ChoiceChip(
-        label: Text(label),
-        selected: _genreId == id,
-        onSelected: (_) {
-          if (_genreId != id) _selectGenre(id);
-        },
-      ),
-    );
-  }
-}
-
-class _Featured extends StatelessWidget {
-  const _Featured({required this.movie, required this.onOpen});
-
-  final Movie movie;
-  final VoidCallback onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(24),
-      child: SizedBox(
-        height: 240,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            MoviePoster(movie: movie),
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Colors.transparent, background],
-                ),
-              ),
-            ),
-            Positioned(
-              left: 20,
-              right: 20,
-              bottom: 16,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Онцлох кино', style: TextStyle(color: accent)),
-                  Text(
-                    movie.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  FilledButton(
-                    onPressed: onOpen,
-                    child: const Text('Дэлгэрэнгүй'),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

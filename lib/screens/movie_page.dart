@@ -6,8 +6,10 @@ import '../common.dart';
 import '../models/movie.dart';
 import '../services/history_service.dart';
 import '../services/tmdb_service.dart';
+import '../widgets/episodes_section.dart';
 import '../widgets/movie_poster.dart';
 import '../widgets/reviews_section.dart';
+import '../widgets/save_button.dart';
 
 class MoviePage extends StatefulWidget {
   const MoviePage({super.key, required this.movie, required this.onPurchase});
@@ -21,7 +23,7 @@ class MoviePage extends StatefulWidget {
 
 class _MoviePageState extends State<MoviePage> {
   late final Future<MovieDetails> _details = TmdbService().details(
-    widget.movie.tmdbId,
+    widget.movie,
   );
   bool _busy = false;
 
@@ -62,7 +64,10 @@ class _MoviePageState extends State<MoviePage> {
   Widget build(BuildContext context) {
     final movie = widget.movie;
     return Scaffold(
-      appBar: AppBar(title: Text(movie.title)),
+      appBar: AppBar(
+        title: Text(movie.title),
+        actions: [SaveButton(movie: movie, iconOnly: true), const SizedBox(width: 8)],
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -71,9 +76,14 @@ class _MoviePageState extends State<MoviePage> {
               future: _details,
               builder: (context, snapshot) {
                 final details = snapshot.data;
+                final country = details?.countryLabel ?? movie.countryLabel;
+                final seasons = details?.seasonsLabel;
+                final runtime = details?.runtimeLabel;
                 final info = [
                   movie.subtitle,
-                  if (details?.runtimeLabel != null) details!.runtimeLabel!,
+                  if (country != null) country,
+                  if (movie.isTv && seasons != null) seasons,
+                  if (runtime != null) movie.isTv ? '1 анги $runtime' : runtime,
                   '★ ${movie.ratingLabel}',
                 ].join(' · ');
 
@@ -146,6 +156,15 @@ class _MoviePageState extends State<MoviePage> {
                       ),
                     ),
                     const SizedBox(height: 28),
+                    if (movie.isTv &&
+                        details != null &&
+                        details.seasonList.isNotEmpty) ...[
+                      EpisodesSection(
+                        movie: movie,
+                        seasons: details.seasonList,
+                      ),
+                      const SizedBox(height: 28),
+                    ],
                     ReviewsSection(movie: movie, runtime: details?.runtime),
                   ],
                 );

@@ -38,3 +38,35 @@ String dateLabel(DateTime value) {
 Widget heading(BuildContext context, String title) {
   return Text(title, style: Theme.of(context).textTheme.titleLarge);
 }
+
+/// Хэсгийн гарчиг: зүүн талдаа өнгөт зураастай.
+class SectionTitle extends StatelessWidget {
+  const SectionTitle(this.title, {super.key});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 4,
+          height: 24,
+          decoration: BoxDecoration(
+            color: accent,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+          ),
+        ),
+      ],
+    );
+  }
+}

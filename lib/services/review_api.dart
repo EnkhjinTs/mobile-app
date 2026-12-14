@@ -7,9 +7,9 @@ import '../models/movie.dart';
 import '../models/review.dart';
 import 'tmdb_service.dart' show ApiException;
 
-/// Манай Node.js + PostgreSQL Movie API (BED411).
+/// Манай Movie API (төслийн server/ хавтас, Node.js + Express).
 /// Endpoint-ууд: GET/POST /movies, GET/POST /movies/{id}/reviews,
-/// DELETE /reviews/{id}, GET/POST /genres. Swagger: {MOVIE_API_URL}/docs
+/// DELETE /reviews/{id}, GET/POST /genres.
 ///
 /// TMDB-ийн кино манай API-д нэр, оноор нь холбогдоно. Хэрэв манай
 /// санд тухайн кино байхгүй бол анхны сэтгэгдэл бичих үед автоматаар нэмнэ.

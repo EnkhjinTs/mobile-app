@@ -4,13 +4,19 @@
 
 - **Firebase Authentication** — имэйлээр бүртгүүлэх, нэвтрэх, нууц үг сэргээх
 - **Cloud Firestore** — хэрэглэгч бүрийн үзсэн киноны түүх, демо түрээс, сарын багц
-- **TMDB API** — алдартай, өндөр үнэлгээтэй кино, төрлөөр шүүх, хайлт, трейлер
-- **Манай Movie API** (Node.js + PostgreSQL, BED411) — кинонд сэтгэгдэл, үнэлгээ үлдээх
-- Демо сарын багц, түрээс (★7.0+ кино багцад багтана)
+- **TMDB API** — кино болон олон ангит цуврал; Монгол кино, Солонгос цуврал хэсэг; улс, төрлөөр шүүх; хайлт, трейлер
+- **Манай Movie API** (`server/` хавтас, Node.js + Express) — кинонд сэтгэгдэл, үнэлгээ үлдээх
+- Хадгалах (watchlist), демо сарын багц, түрээс (★7.0+ кино багцад багтана)
+- Өргөн дэлгэцэнд дээд цэс + том слайдер, утсанд доод цэс
 
 ## Хавтасны бүтэц
 
 ```
+server/                         # Манай Movie API (Node.js)
+├── src/index.js                # Endpoint-ууд
+├── src/db.js                   # data/db.json-д хадгална
+└── src/validate.js             # Шалгалт, хуудаслалт
+
 lib/
 ├── main.dart                   # Firebase эхлүүлэх, доод цэс, багц/түрээс
 ├── common.dart                 # Өнгө, theme, жижиг функцууд
@@ -21,9 +27,10 @@ lib/
 │   ├── tmdb_service.dart       # TMDB API дуудлага
 │   ├── review_api.dart         # Манай Movie API дуудлага
 │   ├── history_service.dart    # Firestore: үзсэн түүх
-│   └── rental_service.dart     # Firestore: түрээс, багц
-├── screens/                    # home, search, plan, profile, login, movie_page
-└── widgets/                    # movie_card, movie_poster, reviews_section, message_view
+│   ├── rental_service.dart     # Firestore: түрээс, багц
+│   └── watchlist_service.dart  # Firestore: хадгалсан кино
+├── screens/                    # home, browse (кино/цуврал), search, plan, profile, login, movie_page
+└── widgets/                    # hero_carousel, movie_card, filter_bar, save_button, reviews_section ...
 ```
 
 ---
@@ -39,8 +46,7 @@ Copy-Item env.example.json env.json
 
 ```json
 {
-  "TMDB_API_KEY": "таны_key",
-  "MOVIE_API_URL": "http://10.0.2.2:5000"
+  "TMDB_API_KEY": "таны_key"
 }
 ```
 
@@ -58,17 +64,35 @@ flutter run --dart-define-from-file=env.json
 
 ### Movie API сервер (сэтгэгдэл)
 
-Сэтгэгдэл хэсэг ажиллахын тулд BED411-ийн Movie API сервер асаалттай байх ёстой. Тэр төслийн хавтсанд:
+Сэтгэгдэл хэсэг манай өөрсдийн API-г дууддаг. Node.js 18+ хэрэгтэй, мэдээллийн сан суулгах шаардлагагүй (өгөгдөл `server/data/db.json`-д хадгалагдана). **Тусдаа терминал** дээр:
 
 ```powershell
-npm run dev
+cd server
+npm install      # анх удаа л
+npm start
 ```
 
-- **Android эмулятор:** `MOVIE_API_URL` нь `http://10.0.2.2:5000` хэвээрээ байна (эмуляторын хувьд компьютерийн localhost).
-- **Жинхэнэ утас:** утас, компьютер нэг Wi-Fi-д байх ёстой. `ipconfig`-оор компьютерийн IPv4 хаягийг олоод `http://192.168.x.x:5000` гэж бичнэ. Windows Firewall 5000 портыг хааж магадгүй.
-- **Chrome (web):** `http://localhost:5000`. Серверт CORS идэвхтэй байх шаардлагатай.
+`KinoGo Movie API ажиллаж байна` гэж гарвал болсон. Шалгах: хөтчөөр http://localhost:5000/health нээхэд `{"status":"ok",...}` гарна. Апп ажиллаж байх хугацаанд энэ терминалыг хаахгүй.
 
-Сервер асаагүй үед ч апп ажиллана, зөвхөн сэтгэгдэл хэсэгт "холбогдож чадсангүй" гэж гарна.
+Апп хаягаа өөрөө сонгоно: Android эмулятор → `http://10.0.2.2:5000`, Chrome → `http://localhost:5000`. **Жинхэнэ утсаар** ажиллуулбал утас, компьютер нэг Wi-Fi-д байх ёстой; `ipconfig`-оор компьютерийн IPv4-ийг олоод `env.json`-д нэмнэ:
+
+```json
+{
+  "TMDB_API_KEY": "таны_key",
+  "MOVIE_API_URL": "http://192.168.x.x:5000"
+}
+```
+
+| Method | Хаяг | Үйлдэл |
+|---|---|---|
+| GET | `/health` | Сервер ажиллаж байгаа эсэх |
+| GET / POST | `/genres` | Төрлүүд / шинэ төрөл |
+| GET / POST | `/movies?q=&minYear=&maxYear=` | Кино хайх / нэмэх |
+| GET / DELETE | `/movies/{id}` | Киноны дэлгэрэнгүй (сэтгэгдлийн тоотой) / устгах |
+| GET / POST | `/movies/{id}/reviews` | Сэтгэгдлүүд / шинэ сэтгэгдэл (`rating` 1–5, `authorName`, `comment`) |
+| PATCH / DELETE | `/reviews/{id}` | Сэтгэгдэл засах / устгах |
+
+Жагсаалтууд `?page=1&limit=10` (limit ≤ 50) хуудаслалттай, алдаа `{"message": "...", "field": "..."}` хэлбэрээр буцна.
 
 TMDB-ийн кино манай API-д нэр, оноороо холбогдоно. Тухайн кино манай санд байхгүй бол анхны сэтгэгдэл бичих үед `POST /movies`-оор автоматаар нэмэгдэнэ.
 
@@ -84,7 +108,7 @@ Repo: https://github.com/EnkhjinTs/mobile-app
 |---|---|
 | Firebase (нэвтрэлт, түүх, багц) | `lib/main.dart`, `lib/screens/login_form.dart`, `lib/screens/profile_tab.dart`, `lib/screens/plan_tab.dart`, `lib/services/history_service.dart`, `lib/services/rental_service.dart`, `firestore.rules` |
 | TMDB (кино, хайлт, дэлгэрэнгүй) | `lib/config/`, `lib/models/movie.dart`, `lib/services/tmdb_service.dart`, `lib/screens/home_tab.dart`, `lib/screens/search_tab.dart`, `lib/screens/movie_page.dart`, `lib/widgets/movie_card.dart`, `lib/widgets/movie_poster.dart` |
-| Movie API (сэтгэгдэл) | `lib/models/review.dart`, `lib/services/review_api.dart`, `lib/widgets/reviews_section.dart` |
+| Movie API (сервер + сэтгэгдэл) | `server/`, `lib/models/review.dart`, `lib/services/review_api.dart`, `lib/widgets/reviews_section.dart` |
 
 ### Шинэ гишүүн эхлэх
 
@@ -93,6 +117,7 @@ git clone https://github.com/EnkhjinTs/mobile-app.git
 cd mobile-app
 flutter pub get
 Copy-Item env.example.json env.json   # TMDB key-гээ бичнэ
+cd server; npm install; cd ..
 ```
 
 ### Өөрчлөлт оруулах
@@ -119,7 +144,7 @@ Push хийхээс өмнө `git status` ажиллуулж `env.json` жагс
 |---|---|
 | `TMDB API key олдсонгүй` | `env.json` байгаа эсэх, F5-аар (эсвэл `--dart-define-from-file=env.json`-тэй) ажиллуулсан эсэх |
 | `TMDB API key буруу байна` | v3 **API Key**-г хуулсан эсэх (Read Access Token биш) |
-| Сэтгэгдэл: `Movie API-тай холбогдож чадсангүй` | `npm run dev` асаалттай эсэх, `MOVIE_API_URL` зөв эсэх |
+| Сэтгэгдэл: `Movie API-тай холбогдож чадсангүй` | `server` хавтсанд `npm start` асаалттай эсэх; `env.json`-д хуучин `MOVIE_API_URL` мөр үлдсэн бол устгах |
 | Түүх, түрээс хадгалагдахгүй | `firestore.rules`-ийн агуулгыг Firebase Console → Firestore → Rules дээр publish хийсэн эсэх |
 
 Киноны мэдээлэл: [TMDB](https://www.themoviedb.org). This product uses the TMDB API but is not endorsed or certified by TMDB.

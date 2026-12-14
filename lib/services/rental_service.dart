@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 import '../models/movie.dart';
 import '../models/rental.dart';
@@ -27,13 +28,17 @@ class RentalService {
         final data = doc.data();
         final until = data['until'];
         final movie = data['movie'];
-        if (until is Timestamp && movie is Map) {
+        if (until is! Timestamp || movie is! Map) continue;
+        try {
           list.add(
             Rental(
               Movie.fromTmdb(Map<String, dynamic>.from(movie)),
               until.toDate(),
             ),
           );
+        } catch (e) {
+          // Нэг бичлэг эвдэрсэн ч бусад нь харагдана.
+          debugPrint('Түрээс ${doc.id} уншиж чадсангүй: $e');
         }
       }
       list.sort((a, b) => a.until.compareTo(b.until));

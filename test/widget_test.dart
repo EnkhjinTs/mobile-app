@@ -36,6 +36,34 @@ void main() {
     });
   });
 
+  group('Олон ангит цуврал', () {
+    final show = Movie.fromTmdb({
+      'id': 93405,
+      'name': 'Squid Game',
+      'first_air_date': '2021-09-17',
+      'genre_ids': [10759, 9648, 18],
+      'origin_country': ['KR'],
+      'vote_average': 7.8,
+    });
+
+    test('TMDB-ийн цувралын хариуг танина', () {
+      expect(show.isTv, isTrue);
+      expect(show.id, 'tv-93405');
+      expect(show.title, 'Squid Game');
+      expect(show.year, 2021);
+      expect(show.genre, 'Тулаант, адал явдалт');
+      expect(show.countryLabel, 'Солонгос');
+    });
+
+    test('Firestore-д хадгалаад буцааж уншихад төрөл нь хадгалагдана', () {
+      final back = Movie.fromTmdb(show.toTmdbJson());
+      expect(back.isTv, isTrue);
+      expect(back.id, show.id);
+      expect(back.countries, ['KR']);
+      expect(back.year, 2021);
+    });
+  });
+
   test('Review.fromJson Movie API-ийн хариуг уншина', () {
     final review = Review.fromJson({
       'id': 3,

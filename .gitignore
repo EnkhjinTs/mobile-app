@@ -56,3 +56,7 @@ env.json
 
 # Хуучин кодын нөөц
 backup/
+
+# Movie API сервер
+server/node_modules/
+server/data/
